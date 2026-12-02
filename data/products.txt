@@ -1,0 +1,16 @@
+F001,Apple,2.50
+F002,Banana,1.80
+F003,Orange,2.20
+F004,Watermelon,6.50
+F005,Pineapple,4.50
+F006,Mango,5.00
+F007,Papaya,3.80
+F008,Dragon Fruit,7.00
+F009,Durian,25.00
+F010,Mangosteen,9.50
+F011,Rambutan,6.00
+F012,Grapes,8.90
+F013,Strawberry,10.50
+F014,Guava,3.20
+
+F015,Lychee,12.00
