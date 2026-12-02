@@ -56,11 +56,11 @@ int load_product(struct Product productList[], int max) {
     return count;
 }
 
-void list_product(int count, struct Product productList[]) {
+void list_product(struct Product productList[], int num_products) {
     int count1 = 0;
     printf("No.\t| Code | Name\t\t| Price (RM)\n");
     
-    while (count1 < count) {
+    while (count1 < num_products) {
 
         struct Product *p = &productList[count1];
 
@@ -68,4 +68,14 @@ void list_product(int count, struct Product productList[]) {
 
         count1++;
     }
+}
+
+// *search_product: the address type
+struct Product *search_product(struct Product productList[],int num_products, char input[]) {
+    for (int i = 0; i < num_products; i++) {
+        if (strcmp(input, productList[i].code) == 0) {
+            return &productList[i]; // return the address of the code's product
+        }
+    } 
+    return NULL;
 }

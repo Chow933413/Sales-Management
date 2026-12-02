@@ -10,6 +10,7 @@ struct Product {
 };
 
 int load_product(struct Product productList[], int max);
-void list_product(int count, struct Product productList[]);
+void list_product(struct Product productList[], int count);
+struct Product *search_product(struct Product productList[],int num_products, char input[]);
 
 #endif
