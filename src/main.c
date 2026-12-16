@@ -25,7 +25,13 @@ int main() {
         
         struct Product *item = search_product(productList, num_products, input); // assign item with the address of the product
         
-        printf("%s", item->name);
+        if (item == NULL) {
+            printf("Not found!\n");
+        }
+        else {
+            printf("Name: %s\tPrice: %.2f", item->name, item->price);
+        }
+        
     }
     return 0;
 }
