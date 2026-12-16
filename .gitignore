@@ -1,4 +1,7 @@
 sales
+sales.exe
 cashier
 *.o
+*.zip
 *.dSYM/
+.vscode/
