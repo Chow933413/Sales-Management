@@ -37,6 +37,16 @@ int save_receipt_file(
     int receipt_num, 
     int counter_num, 
     char *date_time, 
-    char *file_timestamp);
+    char *file_timestamp
+);
+
+int append_daily_log(
+    struct CartItem carList[],
+    int line_count, 
+    int receipt_num, 
+    int counter_num, 
+    char *date_str, 
+    char *time_str
+);
                 
 #endif

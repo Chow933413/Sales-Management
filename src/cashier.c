@@ -6,6 +6,43 @@
 #include "cashier.h"
 #include "utils.h"
 
+int append_daily_log(struct CartItem cartList[],int line_count, int receipt_num, int counter_num, char *date_str, char *time_str) {
+    char log_filename[100];
+    
+    // Building the filename for the YYMMDD.txt
+    snprintf(log_filename, sizeof(log_filename), "sales_log/%s.txt", date_str);
+
+    // open the log file
+    FILE *log_file = fopen(log_filename, "a");
+    
+    // check if the log file exist
+    if (log_file == NULL) {
+        printf("\n[WARNING] Receipt saved, but failed to update daily sales log '%s'.\n", log_filename);
+        printf("Please check that the 'sales_log/' folder exists.\n");
+        return 0;
+    }
+
+    for (int i = 0; i < line_count; i++) {
+        float line_total = cartList[i].quantity * cartList[i].unit_price;
+
+         // Format: receipt_no|date|time|counter|code|name|qty|unit_price|line_total
+        fprintf(log_file, "%05d|%s|%s|%d|%-6s|%-18s|%3d|%7.2f|%8.2f\n",
+            receipt_num,
+            date_str,
+            time_str,
+            counter_num,
+            cartList[i].code,
+            cartList[i].name,
+            cartList[i].quantity,
+            cartList[i].unit_price,
+            line_total
+        );
+    }
+
+    fclose(log_file);
+    return 1;
+}
+
 int get_last_receipt_num(void) {
     FILE *file = fopen(RECEIPT_STATE_FILE, "r");
     
@@ -56,6 +93,47 @@ int save_receipt_file(struct CartItem cartList[], int line_count, int receipt_nu
     return 1;
 }
 
+void print_receipt(FILE *file, struct CartItem cartList[], int line_count, int receipt_num, int count_num, char *date_time) {
+    float grand_total = 0.00;
+    // printing the receipt format
+
+    fprintf(file, "=================================================\n");
+    fprintf(file, "               FRESH MART GROCERY                \n");
+    fprintf(file, "           Sepang, Selangor, Malaysia            \n");
+    fprintf(file, "=================================================\n");
+    fprintf(file, "Receipt No: %05d                    Counter: %05d\n", receipt_num, count_num);
+    fprintf(file, "Date: %s\n", date_time);
+    fprintf(file, "-------------------------------------------------\n");
+    
+    // printing the item list
+    fprintf(file, "%-6s %-19s %3s %8s %9s\n", "Code", "Item", "Qty", "Unit", "Total");
+    fprintf(file, "-------------------------------------------------\n");
+
+    if (line_count <= 0) { fprintf(file, "Cart is empty\n"); }
+    else {
+        for (int i = 0; i < line_count; i++) {
+            // calculating the grand total
+            float line_total = cartList[i].quantity * cartList[i].unit_price;
+            grand_total += line_total;
+
+            // printing each product for each line
+            fprintf(file, "%-6s %-19s %3d %8.2f %9.2f\n", 
+                cartList[i].code,
+                cartList[i].name,
+                cartList[i].quantity,
+                cartList[i].unit_price,
+                line_total
+            );
+        }
+
+        //printing the grand total price
+        fprintf(file, "-------------------------------------------------\n");
+        fprintf(file, "%-39s %9.2f\n", "TOTAL (RM):", grand_total);
+        fprintf(file, "=================================================\n");
+        fprintf(file, "          Thank you for shopping with us!        \n");
+        fprintf(file, "=================================================\n");
+    }
+}
 
 int run_checkout(struct Product productList[], int num_products) {
     int receipt_num = get_last_receipt_num() + 1; // read at start then add 1 
@@ -143,62 +221,29 @@ int run_checkout(struct Product productList[], int num_products) {
     time_t now = time(NULL);
     struct tm *t = localtime(&now);
 
-    char date_time[32];
-    char file_timestamp[32];
+    char date_time[32];   // YYYY-MM-DD HH:MM:SS (for receipt printout)
+    char date_str[16];       // YYYYMMDD (for log filename & log date field)
+    char time_str[16];       // HHMMSS (for log time field)
+    char file_timestamp[32]; // YYYYMMDD_HHMMSS (for receipt filename)
 
     strftime(date_time, sizeof(date_time), "%Y-%m-%d %H:%M:%S", t);
+    strftime(date_str, sizeof(date_str), "%Y%m%d", t);
+    strftime(time_str, sizeof(time_str), "%H%M%S", t);
     strftime(file_timestamp, sizeof(file_timestamp), "%Y%m%d_%H%M%S", t);
 
-    // save the file and returns 2 if fail
-    if (!save_receipt_file(cartList, line_count, receipt_num, DEFAULT_COUNTER, date_time, file_timestamp)) { return 2; }
 
     // print to the terminal
     print_receipt(stdout, cartList, line_count, receipt_num, DEFAULT_COUNTER, date_time);
 
+    // save the file and returns 2 if fail
+    if (!save_receipt_file(cartList, line_count, receipt_num, DEFAULT_COUNTER, date_time, file_timestamp)) { return 2; }
+
     // increase receipt number after file is saved
     save_last_receipt_num(receipt_num);
+
+    // append to daily sales log 
+    append_daily_log(cartList, line_count, receipt_num, DEFAULT_COUNTER, date_str, time_str);
 
     return 0;
 }
 
-void print_receipt(FILE *file, struct CartItem cartList[], int line_count, int receipt_num, int count_num, char *date_time) {
-    float grand_total = 0.00;
-    // printing the receipt format
-
-    fprintf(file, "=================================================\n");
-    fprintf(file, "               FRESH MART GROCERY                \n");
-    fprintf(file, "           Sepang, Selangor, Malaysia            \n");
-    fprintf(file, "=================================================\n");
-    fprintf(file, "Receipt No: %05d        Counter: %05d\n", receipt_num, count_num);
-    fprintf(file, "Date: %s\n", date_time);
-    fprintf(file, "-------------------------------------------------\n");
-    
-    // printing the item list
-    fprintf(file, "%-6s %-19s %3s %8s %9s\n", "Code", "Item", "Qty", "Unit", "Total");
-    fprintf(file, "-------------------------------------------------\n");
-
-    if (line_count <= 0) { fprintf(file, "Cart is empty\n"); }
-    else {
-        for (int i = 0; i < line_count; i++) {
-            // calculating the grand total
-            float line_total = cartList[i].quantity * cartList[i].unit_price;
-            grand_total += line_total;
-
-            // printing each product for each line
-            fprintf(file, "%-6s %-19s %3d %8.2f %9.2f\n", 
-                cartList[i].code,
-                cartList[i].name,
-                cartList[i].quantity,
-                cartList[i].unit_price,
-                line_total
-            );
-        }
-
-        //printing the grand total price
-        fprintf(file, "-------------------------------------------------\n");
-        fprintf(file, "%-39s %9.2f\n", "TOTAL (RM):", grand_total);
-        fprintf(file, "=================================================\n");
-        fprintf(file, "          Thank you for shopping with us!        \n");
-        fprintf(file, "=================================================\n");
-    }
-}

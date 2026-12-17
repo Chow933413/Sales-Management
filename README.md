@@ -66,3 +66,6 @@ Always compile and run from the project root, because the program opens
 
 - TODO for example: passwords stored as plain text, money stored as float,
   products that do not fit the arrays are skipped.
+
+
+- **Product File Format:** Product names in `data/products.txt` **must not contain the `|` (pipe) character**, as `|` is used as the field delimiter in `sales_log/YYYYMMDD.txt`.

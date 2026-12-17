@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include "utils.h"
 
 int get_input(const char *prompt, char *buffer, size_t size) {
@@ -20,4 +21,10 @@ int get_input(const char *prompt, char *buffer, size_t size) {
     }
 
     return 1;
+}
+
+void get_today_date(char *buffer, size_t size) {
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+    strftime(buffer, size, "Y%m%d", t);
 }

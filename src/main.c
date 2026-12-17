@@ -13,11 +13,22 @@ int main() {
     }
 
     int status = run_checkout(productList, num_products);
-    if (status == 1) {
-        printf("\nInput closed. Exiting...\n");
-    } else if (status == 2) {
-        printf("\nCheckout aborted due to receipt save error.\n");
-        return 1;
+    switch (status) {
+        case 0:
+            // Checkout completed normally (or cart was empty)
+            return 0;
+
+        case 1:
+            printf("\nInput closed. Exiting...\n");
+            return 0;
+
+        case 2:
+            printf("\nCheckout error: Receipt could not be saved to disk. Exiting...\n");
+            return 1;
+
+        default:
+            printf("\nUnexpected checkout error (code %d). Exiting...\n", status);
+            return 1;
     }
 
 
