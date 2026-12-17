@@ -17,7 +17,6 @@ int main() {
         return 1;
     }
 
-    float sum = 0;
     int done = 0;
 
 
@@ -75,7 +74,6 @@ int main() {
 
         //calculating the total price for each product
         float total_product_price = item->price * quantity;
-        cartList[counter].total_price += total_product_price;
 
         // Copy code
         strncpy(cartList[counter].code, item->code, sizeof(cartList[counter].code) - 1);
@@ -107,6 +105,18 @@ int main() {
         }
 
     }
-    printf("The total price: RM %.2f\n", cartList[counter].total_price);
+    
+    // total
+    float total = 0;
+    for (int i = 0; i < counter; i++) {
+        total += cartList[i].total_product_price;
+    }
+
+    printf("\nThe total price: RM %.2f\n", total);
+
     return 0;
+}
+
+void print_receipt() {
+    continue;
 }
