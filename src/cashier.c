@@ -1,18 +1,69 @@
 #include <stdio.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
 #include "product.h"
 #include "cashier.h"
 #include "utils.h"
 
+int get_last_receipt_num(void) {
+    FILE *file = fopen(RECEIPT_STATE_FILE, "r");
+    
+    // check if the file exists
+    if (file == NULL) { return 0; }
+    
+    // fallback if file is empty
+    int last_num = 0;
+    if (fscanf(file, "%d", &last_num) != 1 || last_num < 0) { last_num = 0; }
+
+    fclose(file);
+    return last_num;
+}
+
+int save_last_receipt_num(int receipt_num) {
+    FILE *file = fopen(RECEIPT_STATE_FILE, "w");
+
+    if (file == NULL) {
+        printf("[Warning] Could not update %s\n", RECEIPT_STATE_FILE);
+        return 0;
+    }
+
+    // save the receipt number into the file
+    fprintf(file, "%d\n", receipt_num);
+    fclose(file);
+    return 1;
+}
+
+int save_receipt_file(struct CartItem cartList[], int line_count, int receipt_num, int counter_num, char *date_time, char *file_timestamp) {
+    char filename[120];
+    
+    // Building the filename: receipts/ YYYYMMDD_HHMMSS_counter_receiptnumber.txt
+    snprintf(filename, sizeof(filename), "receipts/%s_%d_%05d.txt", file_timestamp, counter_num, receipt_num);
+
+    // opening the receipt file
+    FILE *receipt_file = fopen(filename, "w");
+    if (receipt_file == NULL) {
+        printf("\n[Error] Could not save receipt to '%s'.\n", filename);
+        printf("Sale was NOT recorded! Please check that the 'receipts/' folder exists.\n");
+        return 0;
+    }
+
+    // printing the receipt into the file
+    print_receipt(receipt_file, cartList, line_count, receipt_num, counter_num, date_time);
+    fclose(receipt_file);
+
+    printf("\nReceipt saved to %s\n", filename);
+    return 1;
+}
+
 
 int run_checkout(struct Product productList[], int num_products) {
-     
-    int done = 0;
+    int receipt_num = get_last_receipt_num() + 1; // read at start then add 1 
+
     struct CartItem cartList[MAX_NUM];
     int line_count = 0;
 
-    while (done == 0) {
+    while (1) {
         if (line_count >= MAX_NUM) {
             printf("\nCart is full (Max %d items reached).\n", MAX_NUM);
             break;
@@ -20,11 +71,16 @@ int run_checkout(struct Product productList[], int num_products) {
 
         // finding the products
         char input[50]; 
-        if (! get_input("\nEnter Product Code: ", input, sizeof(input))) { return 1; }
-        input[0] = toupper((unsigned char)input[0]); // uppercase
+        if (! get_input("\nEnter Product Code (or 'DONE' to finish): ", input, sizeof(input))) { return 1; }
         
+        // change the input to uppercase
+        for (int i = 0; input[i] != '\0'; i++) { input[i] = toupper((unsigned char)input[i]);}
+
+        // if "DONE" we break the loop
+        if (strcmp(input, "DONE") == 0) { break; }
+        
+
         struct Product *item = search_product(productList, num_products, input); // assign item with the address of the product
-        
         if (item == NULL) {
             printf("Not found!\n");
             continue;
@@ -48,9 +104,7 @@ int run_checkout(struct Product productList[], int num_products) {
             }
 
             // exit the loop for valid quantity
-            if (sscanf(qtyBuffer, "%d %c", &quantity, &extra) == 1 && quantity >= 1 && quantity <= 100) {
-                break;
-            } 
+            if (sscanf(qtyBuffer, "%d %c", &quantity, &extra) == 1 && quantity >= 1 && quantity <= 100) { break; } 
             
             // Invalid input
             printf("Invalid quantity! Enter a quantity number (1-100) or press Enter to cancel.\n");
@@ -59,8 +113,6 @@ int run_checkout(struct Product productList[], int num_products) {
 
         if (cancelled) { continue; }
 
-        //calculating the total price for each product
-        float total_product_price = item->price * quantity;
 
         // Copy code
         strncpy(cartList[line_count].code, item->code, sizeof(cartList[line_count].code) - 1);
@@ -73,32 +125,43 @@ int run_checkout(struct Product productList[], int num_products) {
         // Copy the unit price
         cartList[line_count].unit_price = item->price;
 
-        // Copy the total price
-        cartList[line_count].total_product_price = total_product_price;
-
         // Copy the quantity
         cartList[line_count].quantity = quantity;
 
         line_count++;
+        printf("Added %d x %s to cart.\n", quantity, item->name);
         
-        // asking again
-        char buffer[50];
-        if (!get_input("\nDone! Enter a new product? (y / n): ", buffer, sizeof(buffer))) { return 1; }
-        buffer[0] = toupper((unsigned char)buffer[0]); // uppercase
-
-        // printing the total price
-        if (buffer[0] == 'N' && buffer[1] == '\0') {
-            done++;
-        }
-
     }
     
-    print_receipt(stdout, cartList, line_count , 1, 1, "2026-12-17 13:15");
+    // skip empty carts for avoiding the receipt being wasted
+    if (line_count <= 0) {
+        printf("\nCart is empty. No receipt generated.\n");
+        return 0;
+    }
+
+    // capturing the timestamp as saving the receipt
+    time_t now = time(NULL);
+    struct tm *t = localtime(&now);
+
+    char date_time[32];
+    char file_timestamp[32];
+
+    strftime(date_time, sizeof(date_time), "%Y-%m-%d %H:%M:%S", t);
+    strftime(file_timestamp, sizeof(file_timestamp), "%Y%m%d_%H%M%S", t);
+
+    // save the file and returns 2 if fail
+    if (!save_receipt_file(cartList, line_count, receipt_num, DEFAULT_COUNTER, date_time, file_timestamp)) { return 2; }
+
+    // print to the terminal
+    print_receipt(stdout, cartList, line_count, receipt_num, DEFAULT_COUNTER, date_time);
+
+    // increase receipt number after file is saved
+    save_last_receipt_num(receipt_num);
 
     return 0;
 }
 
-void print_receipt(FILE *file, struct CartItem cartList[], int line_count, int receipt_num, int count_num,   char *date_time) {
+void print_receipt(FILE *file, struct CartItem cartList[], int line_count, int receipt_num, int count_num, char *date_time) {
     float grand_total = 0.00;
     // printing the receipt format
 
@@ -106,7 +169,7 @@ void print_receipt(FILE *file, struct CartItem cartList[], int line_count, int r
     fprintf(file, "               FRESH MART GROCERY                \n");
     fprintf(file, "           Sepang, Selangor, Malaysia            \n");
     fprintf(file, "=================================================\n");
-    fprintf(file, "Receipt No: %-05d Counter: %05d\n", receipt_num, count_num);
+    fprintf(file, "Receipt No: %05d        Counter: %05d\n", receipt_num, count_num);
     fprintf(file, "Date: %s\n", date_time);
     fprintf(file, "-------------------------------------------------\n");
     

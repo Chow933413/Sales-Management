@@ -13,10 +13,13 @@ int main() {
     }
 
     int status = run_checkout(productList, num_products);
-    if (status != 0) {
+    if (status == 1) {
         printf("\nInput closed. Exiting...\n");
+    } else if (status == 2) {
+        printf("\nCheckout aborted due to receipt save error.\n");
         return 1;
     }
+
 
     return 0;
 }

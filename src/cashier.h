@@ -5,6 +5,8 @@
 #include "product.h"
 
 #define MAX_NUM 50
+#define RECEIPT_STATE_FILE "data/last_receipt.txt"
+#define DEFAULT_COUNTER 1
 
 struct CartItem {
     char code[5];
@@ -15,7 +17,26 @@ struct CartItem {
 };
 
 int run_checkout(struct Product productList[], int num_products);
-void print_receipt(FILE *file, struct CartItem cartList[], int line_count,
-                   int receipt_num, int count_num, char *date_time);
 
+void print_receipt(
+    FILE *file, 
+    struct CartItem cartList[], 
+    int line_count,
+    int receipt_num, 
+    int count_num, 
+    char *date_time
+);
+
+int get_last_receipt_num(void);
+
+int save_last_receipt_num(int receipt_num);
+
+int save_receipt_file(
+    struct CartItem cartList[], 
+    int line_count, 
+    int receipt_num, 
+    int counter_num, 
+    char *date_time, 
+    char *file_timestamp);
+                
 #endif
