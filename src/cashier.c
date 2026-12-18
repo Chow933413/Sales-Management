@@ -26,7 +26,7 @@ int append_daily_log(struct CartItem cartList[],int line_count, int receipt_num,
         float line_total = cartList[i].quantity * cartList[i].unit_price;
 
          // Format: receipt_no|date|time|counter|code|name|qty|unit_price|line_total
-        fprintf(log_file, "%05d|%s|%s|%d|%-6s|%-18s|%3d|%7.2f|%8.2f\n",
+        fprintf(log_file, "%05d|%s|%s|%d|%s|%s|%d|%.2f|%.2f\n",
             receipt_num,
             date_str,
             time_str,

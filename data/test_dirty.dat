@@ -1,0 +1,6 @@
+
+C001|Alice|pass123|1
+C002|MissingCounter|pass123
+C003|BadCounter|pass123|abc
+C004|NameWayTooLongExceedingFiftyCharactersLimitForArray|pass|2
+C005|Bob CRLF|secret99|3
